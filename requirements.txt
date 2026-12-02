@@ -1,0 +1,10 @@
+# Hamburger Game: third-party packages
+# Install with:  pip install -r requirements.txt
+#
+# Python 3.9 or newer is recommended.
+# Tkinter is NOT installed with pip. It ships with the standard Python installer.
+# On Linux install it with your package manager (for example: sudo apt install python3-tk).
+
+pandas>=1.5
+numpy>=1.23
+matplotlib>=3.5
