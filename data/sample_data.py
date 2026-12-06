@@ -2,7 +2,7 @@ import random
 import data_store as ds
 
 PLAYERS = ["Ali", "Ayşe", "Mehmet", "Zeynep"]
-
+ds.DATA_DIR = "sample_data"
 
 for i in range(30):
     player = random.choice(PLAYERS)
