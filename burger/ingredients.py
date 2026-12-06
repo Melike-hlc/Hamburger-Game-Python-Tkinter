@@ -611,15 +611,50 @@ class IngredientsMixin:
     def stop_drag_burger(self, event):
         if not self.dragged_burger:
             return
+
         self.dragged_burger = False
+
+        trash_x1, trash_y1 = 10, 600
+        trash_x2, trash_y2 = 95, 730
+
+        burger_boxes = [
+            self.canvas.bbox(item)
+            for item in self.burger_items
+            if self.canvas.bbox(item)
+        ]
+
+        if burger_boxes:
+            burger_left = min(box[0] for box in burger_boxes)
+            burger_top = min(box[1] for box in burger_boxes)
+            burger_right = max(box[2] for box in burger_boxes)
+            burger_bottom = max(box[3] for box in burger_boxes)
+
+            if (
+                burger_right >= trash_x1
+                and burger_left <= trash_x2
+                and burger_bottom >= trash_y1
+                and burger_top <= trash_y2
+            ):
+                for item in self.burger_items:
+                    self.canvas.delete(item)
+
+                self.burger_items.clear()
+                self.bun_click_count = 0
+                self.burger_original_positions = []
+
+                print("Burger thrown into trash!")
+                return
+
         order_positions = [
             (250, 25, 395, 140),
             (410, 25, 555, 140),
             (570, 25, 715, 140),
             (730, 25, 875, 140)
         ]
+
         burger_x = self.canvas.coords(self.burger_items[0])[0]
         burger_y = self.canvas.coords(self.burger_items[0])[1]
+
         for x1, y1, x2, y2 in order_positions:
             if x1 <= burger_x <= x2 and y1 <= burger_y <= y2:
                 print("Burger dropped on order box")
