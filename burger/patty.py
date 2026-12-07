@@ -267,7 +267,7 @@ class PattyMixin:
         x, y = self.canvas.coords(item)
         state = self.grill_patties[item]["state"]
 
-        if 10 <= x <= 95 and 600 <= y <= 730 and state == "burnt":
+        if 10 <= x <= 95 and 600 <= y <= 730:
             self.canvas.delete(item)
             del self.grill_patties[item]
 
