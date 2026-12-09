@@ -2,7 +2,7 @@ import os
 from datetime import datetime
 import pandas as pd
 
-DATA_DIR = "data"
+DATA_DIR = "records"
 SCORES_FILE = "scores.csv"
 EVENTS_FILE = "events.csv"
 
