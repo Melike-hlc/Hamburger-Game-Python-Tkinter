@@ -1,5 +1,8 @@
 import tkinter as tk
 from PIL import Image, ImageTk
+import analytics
+import data_store
+from stats_window import open_stats_window
 
 class GameOverScreen:
 
@@ -8,7 +11,8 @@ class GameOverScreen:
         window,
         session_summary,
         restart_command=None,
-        exit_command=None
+        exit_command=None,
+        menu_command=None
     ):
         self.window = window
 
@@ -44,27 +48,21 @@ class GameOverScreen:
             anchor="nw"
         )
 
+        player = session_summary.get("player", "Player")
         player_score = session_summary.get("score", 0)
         total_orders = session_summary.get("orders_completed", 0)
-        best_score = player_score
-       
-        try:
-            from data.analytics import get_leaderboard
-            leaderboard = get_leaderboard(limit=100)
+  
+        game_id = data_store.save_session(session_summary)
+        overview = analytics.get_overview(player)
+        leaderboard = analytics.get_leaderboard(5)
+        best_score = max(overview["best_score"], player_score)
 
-            for player in leaderboard:
-                if player.get("player") == session_summary.get("player"):
-                    best_score = max(best_score, player.get("score", 0))
-
-        except (ImportError, AttributeError):
-            leaderboard = []
-
-        try:
-            from data.data_store import save_session
-            save_session(session_summary)
-        except ImportError:
-            pass
-
+        trend_names = {
+            "improving": "Improving",
+            "declining": "Declining",
+            "flat": "Stable",
+            "not_enough_data": "Not enough data",
+        }
 
         self.canvas.create_text(
             320, 340,
@@ -72,48 +70,71 @@ class GameOverScreen:
             font=("Arial", 50, "bold"),
             fill="#2C0F06"
         )
-        self.canvas.create_text(
-            300, 420,
-            text=f"Completed Orders:    {total_orders}",
-            font=("Arial", 20, "bold"),
-            fill="#3F1F10"
-        )
-        self.canvas.create_text(
-            300, 480,
-            text=f"Best Score:    {best_score}",
-            font=("Arial", 20, "bold"),
-            fill="#3F1F10"
-        )
+        lines = [
+            (395, 19, f"Completed Orders:    {total_orders}"),
+            (430, 19, f"Best Score:    {best_score}"),
+            (468, 15, f"Accuracy:    {overview['accuracy_percent']}%"),
+            (497, 15, f"Average Score:    {overview['average_score']}"),
+            (526, 15, f"Trend:    {trend_names[overview['trend_text']]}"),
+        ]
+        for y, size, text in lines:
+            self.canvas.create_text(
+                300, y,
+                text=text,
+                font=("Arial", size, "bold"),
+                fill="#3F1F10"
+            )
 
-
-        try:
-            from data.analytics import get_leaderboard
-            leaderboard = get_leaderboard(limit=5)
-        except ImportError:
-            leaderboard = []
+        if game_id is None:
+            self.canvas.create_text(
+                300, 548,
+                text="Could not save the result (is scores.csv open?)",
+                font=("Arial", 11, "bold"),
+                fill="#B00020"
+            )
 
         if leaderboard:
-
-            for index, player in enumerate(leaderboard):
-
-                player_name = player.get("player", "Player")
-                player_score = player.get("score", 0)
-
-                self.canvas.create_text(
-                    755, 355 + index * 45,
-                    text=f"{index + 1}.  {player_name}  -  {player_score}",
-                    font=("Arial", 17, "bold"),
-                    fill="white"
+            for index, (_rank, name, score, _date) in enumerate(leaderboard):
+                y = 340 + index * 44
+                mine = name.lower() == player.lower()
+                self.canvas.create_rectangle(
+                    585, y - 18, 1000, y + 18,
+                    fill="#FFD27A" if mine else ("#FFE9C7" if index % 2 == 0 else "#FFF3DD"),
+                    outline="#E8B778"
                 )
-
+                self.canvas.create_text(610, y, text=str(index + 1), anchor="w",
+                                        font=("Arial", 18, "bold"), fill="#D2560A")
+                self.canvas.create_text(660, y, text=name, anchor="w",
+                                        font=("Arial", 17, "bold"), fill="#3F1F10")
+                self.canvas.create_text(975, y, text=str(score), anchor="e",
+                                        font=("Arial", 18, "bold"), fill="#3F1F10")
         else:
-
             self.canvas.create_text(
                 790, 400,
                 text="No player records yet",
-                font=("Arial", 16, "bold" ),
+                font=("Arial", 16, "bold"),
                 fill="#3F1F10"
             )
+
+        self.stats_button = tk.Button(
+            self.frame,
+            text="STATS",
+            font=("Arial", 16, "bold"),
+            bg="#1E6FD9",
+            fg="white",
+            activebackground="#0F3F7F",
+            activeforeground="white",
+            relief="raised",
+            bd=4,
+            cursor="hand2",
+            command=lambda: open_stats_window(self.window, player, game_id)
+        )
+        self.canvas.create_window(
+            265, 665,
+            window=self.stats_button,
+            width=180,
+            height=50
+        )
 
         self.restart_button = tk.Button(
             self.frame,
@@ -155,8 +176,28 @@ class GameOverScreen:
         )
 
         self.canvas.create_window(
-            645, 665,
+            835, 665,
             window=self.exit_button,
+            width=180,
+            height=50
+        )
+
+        self.menu_button = tk.Button(
+            self.frame,
+            text="NEW PLAYER",
+            font=("Arial", 16, "bold"),
+            bg="#2E8B57",
+            fg="white",
+            activebackground="#1D5C3A",
+            activeforeground="white",
+            relief="raised",
+            bd=4,
+            cursor="hand2",
+            command=menu_command
+        )
+        self.canvas.create_window(
+            645, 665,
+            window=self.menu_button,
             width=180,
             height=50
         )
